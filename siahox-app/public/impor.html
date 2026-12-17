@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SI AHOX — Impor Laporan Komdigi</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root{color-scheme:light;--bg:#fff9f7;--surface:#fff;--field:#fffdfb;--ink:#34171d;--muted:#765e63;--line:#eedcdd;--soft:#fbe5e7;--accent:#b51f3b;--accent-deep:#80152d;--ok:#1f7a4d;--ok-bg:#e5f3ea;--warn:#8a5a00;--warn-bg:#fdf0d6;--display:"Manrope","Segoe UI",system-ui,sans-serif;--body:"DM Sans","Segoe UI",system-ui,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+  .wrap{max-width:900px;margin:0 auto;padding:20px 20px 56px;display:flex;flex-direction:column;gap:18px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .brand{color:var(--accent);font:800 19px/1.1 var(--display)}
+  .brand span{display:block;font-size:12px;font-weight:700}
+  h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
+  h1{font-size:26px} h2{font-size:18px}
+  a{color:var(--accent);font-weight:600}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
+  .hint{font-size:13px;color:var(--muted);margin:0}
+  label{display:block;font-weight:700;font-size:13px;margin-bottom:6px}
+  textarea,input[type=file]{width:100%;border:1px solid #e3cbcf;background:var(--field);color:var(--ink);border-radius:8px;padding:10px;font:inherit;font-size:14px}
+  textarea{min-height:120px;resize:vertical}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .btn{border:0;background:linear-gradient(110deg,var(--accent-deep),#c51f3e);color:#fff;padding:12px 18px;border-radius:8px;font:700 14px var(--body);cursor:pointer}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.ghost{background:var(--field);color:var(--accent);border:1px solid var(--line);padding:8px 12px;font-size:13px}
+  button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .err{display:none;background:var(--soft);color:var(--accent-deep);padding:12px;border-radius:8px;font-size:14px}
+  .item{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}
+  .item input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px}
+  .item b{font-family:var(--display);font-size:15px}
+  .item p{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
+  .pill{display:inline-block;font:700 11px var(--display);padding:3px 9px;border-radius:30px;background:var(--soft);color:var(--accent-deep);margin-right:4px}
+  .pill.dup{background:var(--warn-bg);color:var(--warn)}
+  .pill.ok{background:var(--ok-bg);color:var(--ok)}
+  #daftar{display:flex;flex-direction:column;gap:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">SI AHOX<span>Impor laporan Komdigi</span></div>
+    <a href="/petugas.html">Kembali ke ruang petugas</a>
+  </header>
+
+  <div class="err" id="err" role="alert"></div>
+
+  <section class="card" id="belum" style="display:none">
+    <h2>Masuk lebih dulu</h2>
+    <p class="hint">Halaman ini hanya untuk petugas. <a href="/petugas.html">Masuk di ruang petugas</a>, lalu buka halaman ini lagi.</p>
+  </section>
+
+  <section class="card" id="form" style="display:none">
+    <h1>Impor Laporan Isu Hoaks</h1>
+    <p class="hint">Unggah PDF Laporan Isu Hoaks harian dari Komdigi, atau tempel teksnya. AI memecahnya menjadi entri klarifikasi. Tidak ada yang terbit sebelum Anda memeriksa dan memilihnya.</p>
+    <div><label for="pdf">Berkas PDF laporan (paling besar 3 MB)</label><input type="file" id="pdf" accept="application/pdf"></div>
+    <div><label for="teks">Atau tempel teks laporan</label><textarea id="teks" placeholder="Tempel isi laporan di sini bila berkasnya terlalu besar"></textarea></div>
+    <div class="row"><button class="btn" id="baca">Baca laporan</button><span class="hint" id="info"></span></div>
+  </section>
+
+  <section class="card" id="hasil" style="display:none">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="judul-hasil">Entri yang terbaca</h2>
+      <div class="row"><button class="btn ghost" id="semua">Pilih semua</button><button class="btn ghost" id="kosong">Kosongkan</button></div>
+    </div>
+    <p class="hint">Periksa isinya terhadap laporan asli. Entri yang sudah pernah diimpor ditandai dan tidak dicentang.</p>
+    <div id="daftar"></div>
+    <div class="row"><button class="btn" id="terbit">Terbitkan yang dipilih</button><span class="hint" id="info2"></span></div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id)};
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function showErr(m){var e=$("err");e.textContent=m;e.style.display="block"}
+  function hideErr(){$("err").style.display="none"}
+  function kunci(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().slice(0,80)}
+  var db=null,sesi=null,entri=[],ada={};
+
+  async function mulai(){
+    try{
+      var c=await (await fetch("/api/config")).json();
+      if(!c.supabaseUrl||!c.supabaseKey||!window.supabase) throw new Error("x");
+      db=window.supabase.createClient(c.supabaseUrl,c.supabaseKey);
+    }catch(e){showErr("Pengaturan server belum lengkap. Hubungi pengelola.");return}
+    var s=await db.auth.getSession(); sesi=s.data&&s.data.session;
+    if(!sesi){$("belum").style.display="";return}
+    $("form").style.display="";
+  }
+
+  function bacaBerkas(f){
+    return new Promise(function(ok,gagal){
+      var fr=new FileReader();
+      fr.onload=function(){ok(String(fr.result).split(",")[1]||"")};
+      fr.onerror=function(){gagal(new Error("Berkas tidak terbaca."))};
+      fr.readAsDataURL(f);
+    });
+  }
+
+  $("baca").addEventListener("click",async function(){
+    hideErr(); $("hasil").style.display="none";
+    var f=$("pdf").files[0], p={};
+    if(f){
+      if(f.size>3*1024*1024){showErr("Berkas lebih dari 3 MB. Salin teks laporannya ke kotak teks.");return}
+      p.pdf=await bacaBerkas(f);
+    } else {
+      p.teks=$("teks").value.trim();
+      if(p.teks.length<80){showErr("Unggah PDF laporan atau tempel teksnya lebih dulu.");return}
+    }
+    $("baca").disabled=true; $("info").textContent="Membaca laporan, bisa sampai satu menit…";
+    try{
+      var s=await db.auth.getSession(); sesi=s.data&&s.data.session;
+      if(!sesi) throw new Error("Sesi masuk sudah habis. Masuk lagi di ruang petugas.");
+      var r=await fetch("/api/impor",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sesi.access_token},body:JSON.stringify(p)});
+      var j=null; try{j=await r.json()}catch(e){}
+      if(!r.ok||!j||!Array.isArray(j.entri)) throw new Error((j&&j.galat)||(r.status===413?"Berkas terlalu besar untuk server. Tempel teksnya.":"Server tidak menjawab dengan benar."));
+      entri=j.entri;
+      var q=await db.from("klarifikasi").select("hoaks").limit(1000);
+      ada={}; (q.data||[]).forEach(function(k){ada[kunci(k.hoaks)]=1});
+      tampil();
+    }catch(e){showErr(e.message||"Gagal membaca laporan.")}
+    finally{$("baca").disabled=false;$("info").textContent=""}
+  });
+
+  function teksHoaks(e){return [e.judul,e.beredar].filter(Boolean).join(". ").slice(0,600)}
+  function tampil(){
+    $("judul-hasil").textContent=entri.length+" entri terbaca";
+    $("daftar").innerHTML=entri.length?entri.map(function(e,i){
+      var dup=!!ada[kunci(teksHoaks(e))];
+      return '<label class="item" for="e'+i+'"><input type="checkbox" id="e'+i+'" data-i="'+i+'"'+(dup?"":" checked")+"><div><b>"+esc(e.judul||"(tanpa judul)")+"</b><br>"+
+        '<span class="pill">'+esc(e.kategori)+"</span>"+(e.tanggal?'<span class="pill">'+esc(e.tanggal)+"</span>":"")+(dup?'<span class="pill dup">Sudah pernah diimpor</span>':"")+
+        "<p><i>Beredar:</i> "+esc(e.beredar)+"</p><p><i>Klarifikasi:</i> "+esc(e.fakta)+"</p>"+(e.tautan?"<p>"+esc(e.tautan)+"</p>":"")+"</div></label>";
+    }).join(""):'<p class="hint">Tidak ada entri hoaks yang terbaca dari dokumen ini.</p>';
+    $("terbit").disabled=!entri.length; $("info2").textContent="";
+    $("hasil").style.display="";
+  }
+  function centang(v){document.querySelectorAll("#daftar input").forEach(function(c){c.checked=v})}
+  $("semua").addEventListener("click",function(){centang(true)});
+  $("kosong").addEventListener("click",function(){centang(false)});
+
+  $("terbit").addEventListener("click",async function(){
+    hideErr();
+    var pilih=[]; document.querySelectorAll("#daftar input:checked").forEach(function(c){pilih.push(entri[+c.dataset.i])});
+    if(!pilih.length){$("info2").textContent="Belum ada yang dipilih.";return}
+    $("terbit").disabled=true; $("info2").textContent="Menerbitkan…";
+    var baris=pilih.map(function(e){return {kategori:e.kategori,hoaks:teksHoaks(e),fakta:e.fakta,sumber_url:e.tautan,sumber:"Komdigi",tanggal_sumber:e.tanggal,dibuat_oleh:(sesi.user&&sesi.user.email)||null}});
+    var r=await db.from("klarifikasi").insert(baris);
+    if(r.error){
+      $("terbit").disabled=false; $("info2").textContent="";
+      showErr(/sumber|tanggal_sumber|column/i.test(r.error.message)?"Basis data belum disiapkan untuk sumber Komdigi. Jalankan berkas migrasi-komdigi.sql di Supabase (SQL Editor), lalu coba lagi.":"Gagal menerbitkan: "+r.error.message);
+      return;
+    }
+    $("daftar").innerHTML='<p><span class="pill ok">Selesai</span> '+pilih.length+' klarifikasi dari Komdigi sudah terbit dan langsung dipakai dalam pemeriksaan.</p>';
+    $("info2").textContent=""; $("pdf").value=""; $("teks").value="";
+  });
+
+  mulai();
+})();
+</script>
+</body>
+</html>
