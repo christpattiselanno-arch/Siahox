@@ -36,6 +36,18 @@ export default async function handler(req, res) {
       if (n >= batas) return res.status(429).json({ galat: "Layanan sedang ramai. Coba lagi beberapa saat lagi." });
     } catch (e) { console.warn("hitung batas dilewati:", e.message); }
 
+    // Batas pemakaian per bulan (kalender WIT), untuk menjaga anggaran AI. 0 = tanpa batas.
+    const batasBulan = Number(process.env.BATAS_PER_BULAN ?? 250);
+    if (batasBulan > 0) {
+      try {
+        const kini = new Date(Date.now() + 9 * 3600000);
+        const awal = new Date(Date.UTC(kini.getUTCFullYear(), kini.getUTCMonth(), 1) - 9 * 3600000).toISOString();
+        const r = await sb(`/rest/v1/aduan?select=id&dibuat=gte.${encodeURIComponent(awal)}`, { headers: { Prefer: "count=exact", Range: "0-0" }, raw: true });
+        const n = Number(((r.headers.get("content-range") || "").split("/")[1]) || 0);
+        if (n >= batasBulan) return res.status(429).json({ galat: "Kuota pemeriksaan bulan ini sudah habis. Silakan coba lagi bulan depan atau hubungi Diskominfo Kota Ambon." });
+      } catch (e) { console.warn("hitung batas bulanan dilewati:", e.message); }
+    }
+
     let klar = [];
     try {
       klar = (await sb("/rest/v1/klarifikasi?select=id,kategori,hoaks,fakta,sumber_url&terbit=eq.true&order=dibuat.desc&limit=200")) || [];
