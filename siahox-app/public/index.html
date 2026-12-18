@@ -140,7 +140,7 @@
       <p class="eyebrow">Ambon cerdas, informasi berkualitas</p>
       <h1>Cek dolo,<br>baru <em>bagi.</em></h1>
       <p class="lead">Kabar boleh cepat menyebar.<br>Kebenaran tetap perlu diperiksa.</p>
-      <p class="sub">SI AHOX memeriksa foto, link berita, dan chat WhatsApp yang meragukan, lalu memberi skor indikasi hoaks beserta alasan dan sumbernya.</p>
+      <p class="sub">SI AHOX memeriksa foto, link berita, dan chat WhatsApp yang meragukan, lalu mencocokkannya dengan data hoaks Komdigi dan klarifikasi Pemkot Ambon.</p>
     </div>
   <section class="card" id="cek" aria-label="Kirim untuk diperiksa">
     <div class="cardhead"><small>01 / Mulai di sini</small></div>
@@ -217,8 +217,8 @@
         <div class="vscore"><span id="v-score"></span><small id="v-conf"></small></div>
       </div>
       <div>
-        <div class="scale"><i class="s1"></i><i class="s2"></i><i class="s3"></i><span class="mark" id="v-mark"></span></div>
-        <div class="ticks"><span>0 benar</span><span>40</span><span>60</span><span>hoaks 100</span></div>
+        <div class="scale"><i style="width:100%;background:currentColor;opacity:.25;border-radius:7px"></i><span class="mark" id="v-mark"></span></div>
+        <div class="ticks"><span>0</span><span>kecocokan dengan data resmi</span><span>100</span></div>
       </div>
       <p class="vsum" id="v-sum"></p>
     </div>
@@ -227,9 +227,9 @@
     <div id="sec-klaim"><h3>Klaim yang diperiksa</h3><ul id="klaim"></ul></div>
 
     <div>
-      <h3>Rincian skor indikasi hoaks</h3>
+      <h3>Rincian pemeriksaan</h3>
       <div id="comps"></div>
-      <p class="hint" style="margin-top:8px">Skor akhir adalah rata-rata berbobot dari komponen yang punya data. Komponen tanpa data tidak dihitung.</p>
+      <p class="hint" style="margin-top:8px">Hasil ditentukan oleh kecocokan kiriman dengan data resmi Komdigi dan Pemkot Ambon. Catatan AI hanya indikasi awal dan tidak mengubah hasil.</p>
     </div>
 
     <div id="sec-alasan"><h3>Alasan</h3><ul id="alasan"></ul></div>
@@ -246,7 +246,7 @@
 
     <div class="queue" id="queue"></div>
 
-    <div class="disc"><b>Disclaimer.</b> Hasil ini analisis otomatis AI, bukan pernyataan resmi Pemerintah Kota Ambon. Skor menunjukkan kuatnya indikasi, bukan kepastian. Periksa sumber sebelum membagikan.</div>
+    <div class="disc"><b>Disclaimer.</b> Hasil ini analisis otomatis AI, bukan pernyataan resmi Pemerintah Kota Ambon. Persentase menunjukkan tingkat kecocokan dengan data resmi. Periksa sumber sebelum membagikan.</div>
 
     <div class="row">
       <button class="btn ghost" id="btn-copy">Salin hasil untuk dibagikan</button>
@@ -256,9 +256,9 @@
 
   <section class="card" id="klarifikasi">
     <div class="cardhead">
-      <h2>Klarifikasi Pemkot</h2>
+      <h2>Data hoaks dan klarifikasi resmi</h2>
     </div>
-    <p class="hint" style="margin-bottom:12px">Kabar yang sudah diperiksa dan diklarifikasi petugas. Daftar ini menjadi pembanding utama setiap pemeriksaan.</p>
+    <p class="hint" style="margin-bottom:12px">Bersumber dari Laporan Isu Hoaks Komdigi dan klarifikasi Pemkot Ambon. Daftar ini menjadi dasar setiap pemeriksaan.</p>
     <div class="klar" id="klar"></div>
   </section>
 
@@ -276,7 +276,7 @@
   fetch("/api/klarifikasi").then(function(r){return r.json()}).then(function(j){
     var k=(j&&j.klarifikasi)||[];
     $("klar").innerHTML=k.length?k.map(function(x){
-      return '<div class="src"><b>'+esc(x.id)+" · "+esc(x.kategori)+'</b><p><i>Beredar:</i> '+esc(x.hoaks)+'</p><p><i>Klarifikasi:</i> '+esc(x.fakta)+"</p>"+
+      return '<div class="src"><span class="tag">'+esc(x.sumber||"Pemkot Ambon")+'</span> <b>'+esc(x.id)+" · "+esc(x.kategori)+'</b><p><i>Beredar:</i> '+esc(x.hoaks)+'</p><p><i>Klarifikasi:</i> '+esc(x.fakta)+"</p>"+
         (tautanAman(x.sumber_url)?'<p><a href="'+esc(x.sumber_url)+'" target="_blank" rel="noopener">Baca rilis resmi</a></p>':"")+"</div>";
     }).join(""):'<p class="hint">Belum ada klarifikasi yang diterbitkan.</p>';
   }).catch(function(){$("klar").innerHTML='<p class="hint">Daftar klarifikasi belum bisa dimuat.</p>'});
@@ -350,18 +350,18 @@
     $("verdict").className="verdict z-"+h.zona;
     $("v-label").textContent=h.label;
     $("v-score").textContent=h.total+"%";
-    $("v-conf").textContent="indikasi hoaks · keyakinan "+h.yakin;
+    $("v-conf").textContent="kecocokan dengan data resmi";
     $("v-mark").style.left=h.total+"%";
     $("v-sum").textContent=d.ringkasan||"";
     daftar("klaim",d.klaim,"sec-klaim"); daftar("alasan",d.alasan,"sec-alasan");
     $("comps").innerHTML=h.rows.map(function(r){
       var off=r.skor===null;
-      return '<div class="comp'+(off?" off":"")+'"><div class="n">'+esc(r.n)+"<small>bobot "+r.w+'%</small></div><div class="v">'+(off?"tanpa data":r.skor+"%")+'</div><div class="bar"><i style="width:'+(off?0:r.skor)+'%"></i></div><div class="c">'+esc(off?"Tidak dihitung dalam skor akhir.":r.catatan)+"</div></div>";
+      return '<div class="comp'+(off?" off":"")+'"><div class="n">'+esc(r.n)+"<small>"+(r.w?"penentu hasil":"catatan AI, bukan putusan")+'</small></div><div class="v">'+(off?"tanpa data":r.skor+"%")+'</div><div class="bar"><i style="width:'+(off?0:r.skor)+'%"></i></div><div class="c">'+esc(r.catatan||(off?"Tidak ada data.":""))+"</div></div>";
     }).join("");
     var k=j.klarifikasi, kc=d.klarifikasi_cocok||{};
     $("src-match").innerHTML=k
-      ?'<div class="src"><b>'+esc(k.id)+" · "+esc(k.kategori)+"</b><p>"+esc(k.fakta)+"</p><p><i>Hubungan dengan kiriman:</i> "+(kc.hubungan==="membenarkan"?"klarifikasi ini sejalan dengan isi kiriman":"klarifikasi ini membantah isi kiriman")+"</p>"+(tautanAman(k.sumber_url)?'<p><a href="'+esc(k.sumber_url)+'" target="_blank" rel="noopener">Baca rilis resmi</a></p>':"")+"</div>"
-      :'<div class="src"><p style="margin:0">Belum ada klarifikasi Pemkot yang cocok dengan kiriman ini.</p></div>';
+      ?'<div class="src"><span class="tag">Sumber: '+esc(k.sumber||"Pemkot Ambon")+'</span> <b>'+esc(k.id)+" · "+esc(k.kategori)+"</b><p><i>Beredar:</i> "+esc(k.hoaks)+"</p><p><i>Klarifikasi:</i> "+esc(k.fakta)+"</p><p><i>Hubungan dengan kiriman:</i> "+(kc.hubungan==="membenarkan"?"klarifikasi ini sejalan dengan isi kiriman":"klarifikasi ini membantah isi kiriman")+"</p>"+(tautanAman(k.sumber_url)?'<p><a href="'+esc(k.sumber_url)+'" target="_blank" rel="noopener">Baca rilis resmi</a></p>':"")+"</div>"
+      :'<div class="src"><p style="margin:0">Belum ada data Komdigi atau Pemkot Ambon yang cocok dengan kiriman ini.</p></div>';
     var ru=(Array.isArray(j.rujukan)?j.rujukan:[]).filter(function(x){return x&&tautanAman(x.url)});
     $("rujukan").innerHTML=ru.length?'<p class="hint" style="margin:10px 0 8px">Halaman web yang dibaca AI saat mencari pembanding:</p><div class="chips">'+ru.map(function(x){return '<a class="chip" href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.judul)+"</a>"}).join("")+"</div>":"";
     var kw=(Array.isArray(d.kata_kunci)?d.kata_kunci:[]).filter(Boolean).slice(0,5).join(" ")||String((d.klaim||[])[0]||"").slice(0,60);
@@ -380,7 +380,7 @@
   }
   $("btn-copy").addEventListener("click",async function(){
     if(!last) return; var d=last.d||{},h=last.h;
-    var txt="SI AHOX Kota Ambon\n"+h.label+" (indikasi hoaks "+h.total+"%, keyakinan "+h.yakin+")\n"+(d.ringkasan||"")+
+    var txt="SI AHOX Kota Ambon\n"+h.label+" (kecocokan dengan data resmi "+h.total+"%)\n"+(d.ringkasan||"")+
       "\n\nAlasan:\n"+(d.alasan||[]).map(function(x){return "- "+x}).join("\n")+
       "\n\nHasil ini analisis otomatis AI, bukan pernyataan resmi Pemerintah Kota Ambon. Periksa sumber sebelum membagikan.";
     try{await navigator.clipboard.writeText(txt);$("copied").textContent="Tersalin."}
