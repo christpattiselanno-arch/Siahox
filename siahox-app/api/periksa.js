@@ -1,7 +1,43 @@
 // POST /api/periksa : menerima kiriman warga, menganalisis, menyimpan, mengembalikan hasil.
-import { sb, hitung, samarkan, ambilTautan, susunTugas, analisis } from "../lib/siahox.js";
+import { sb, hitung, samarkan, ambilTautan, susunTugas, analisis, kataCari } from "../lib/siahox.js";
 
 const MIME = ["image/jpeg", "image/png", "image/webp"];
+
+// ---------- data hoaks Komdigi, ditelusuri langsung untuk setiap kiriman ----------
+const KOMDIGI = "https://web.komdigi.go.id/api/v1/contents/category/berita-hoaks";
+
+function teksHtml(h) {
+  return String(h || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
+}
+
+async function ambilKomdigi(keyword, n) {
+  try {
+    const r = await fetch(KOMDIGI + "?perPage=" + n + "&page=1&keyword=" + encodeURIComponent(keyword), {
+      headers: { Accept: "application/json", "User-Agent": "SIAHOX/1.0 (pemeriksa informasi Kota Ambon)" },
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!r.ok) { console.warn("komdigi menjawab", r.status); return []; }
+    const j = await r.json();
+    return ((j.response && j.response.data) || []).map((x) => ({
+      id: "KD-" + x.id,
+      kategori: "Hoaks",
+      sumber: "Komdigi",
+      hoaks: String(x.title || "").replace(/^\d+\.\s*/, "").replace(/^\[HOAKS\]\s*/i, "").slice(0, 300),
+      fakta: teksHtml(x.body).replace(/^Penjelasan\s*:\s*/i, "").slice(0, 700),
+      sumber_url: x.slug ? "https://www.komdigi.go.id/berita/berita-hoaks/detail/" + x.slug : null,
+      tanggal_sumber: String(x.published_at || "").slice(0, 10) || null,
+    }));
+  } catch (e) { console.warn("komdigi gagal:", e.message); return []; }
+}
+
+// Mengambil hoaks terbaru ditambah hasil pencarian tiap kata cari, lalu membuang yang kembar.
+async function cariKomdigi(kata) {
+  const k = [...new Set((Array.isArray(kata) ? kata : []).map((s) => String(s || "").trim()).filter((s) => s.length >= 3 && s.length <= 40))].slice(0, 5);
+  const hasil = await Promise.all([ambilKomdigi("", 20), ...k.map((s) => ambilKomdigi(s, 12))]);
+  const unik = new Map();
+  for (const e of hasil.flat()) if (!unik.has(e.id)) unik.set(e.id, e);
+  return { kata: k, entri: [...unik.values()] };
+}
 
 // Memilih entri data resmi yang paling mirip dengan kiriman, supaya AI hanya membandingkan kandidat yang relevan.
 function saring(klar, teks, n) {
@@ -64,11 +100,18 @@ export default async function handler(req, res) {
 
     const tautan = jenis === "link" && url ? await ambilTautan(url) : null;
     const tugas = susunTugas({ jenis, teks, konteks, url, tautan, adaGambar: !!gambar });
-    const { d, rujukan, penyedia } = await analisis({ tugas, klar: saring(klar, [teks, konteks, tautan && tautan.judul, tautan && tautan.teks].filter(Boolean).join(" "), 40), gambar });
+    let awal = { klaim: [], kata_cari: [] }, komdigi = { kata: [], entri: [] };
+    if (process.env.KOMDIGI_LANGSUNG !== "0") {
+      awal = (await kataCari({ tugas, gambar })) || awal;
+      komdigi = await cariKomdigi(awal.kata_cari);
+    }
+    const semua = [...klar, ...komdigi.entri];
+    const teksSaring = [teks, konteks, tautan && tautan.judul, tautan && tautan.teks, ...(Array.isArray(awal.klaim) ? awal.klaim : []), ...komdigi.kata].filter(Boolean).join(" ");
+    const { d, rujukan, penyedia } = await analisis({ tugas, klar: saring(semua, teksSaring, 40), gambar });
 
     // Klarifikasi yang disebut AI harus benar-benar ada di daftar.
     const kc = d.klarifikasi_cocok || {};
-    const cocok = klar.find((k) => k.id === kc.id) || null;
+    const cocok = semua.find((k) => k.id === kc.id) || null;
     if (!cocok) {
       d.klarifikasi_cocok = { id: null, hubungan: "tidak_ada" };
       if (d.komponen && d.komponen.sumber_resmi) d.komponen.sumber_resmi.skor = null;
@@ -88,7 +131,7 @@ export default async function handler(req, res) {
         body: {
           jenis, isi: [konteks, teks].filter(Boolean).join("\n\n") || null, url: url || null, berkas,
           kategori: String(d.kategori || "lainnya").slice(0, 40), skor: h.total, label: h.label, keyakinan: h.yakin,
-          hasil: { d, h }, rujukan, penyedia, klarifikasi_id: cocok ? cocok.id : null,
+          hasil: { d, h, cocok, komdigi: { kata: komdigi.kata, jumlah: komdigi.entri.length } }, rujukan, penyedia, klarifikasi_id: cocok && !String(cocok.id).startsWith("KD-") ? cocok.id : null,
           status: h.tinjau.length ? "perlu_ditinjau" : "otomatis",
         },
       });
@@ -96,7 +139,7 @@ export default async function handler(req, res) {
     } catch (e) { console.error("gagal menyimpan aduan:", e.message); }
 
     return res.status(200).json({
-      id, tersimpan, d, h, klarifikasi: cocok, rujukan,
+      id, tersimpan, d, h, klarifikasi: cocok, rujukan, komdigi: { kata: komdigi.kata, jumlah: komdigi.entri.length },
       tautan: tautan ? { host: tautan.host, terbaca: tautan.terbaca, galat: tautan.galat || null } : null,
     });
   } catch (e) {
