@@ -188,6 +188,7 @@
 
     <section class="card" id="view-klarifikasi" style="display:none">
       <h2>Klarifikasi resmi</h2>
+      <p style="margin:0"><a class="btn ghost" href="/impor.html" style="text-decoration:none;display:inline-block">Impor Laporan Isu Hoaks Komdigi</a></p>
       <p class="hint" style="margin:6px 0 16px">Setiap klarifikasi yang terbit langsung menjadi pembanding utama pemeriksaan AI dan tampil di halaman warga.</p>
       <form id="form-klar" class="pane on" style="margin-bottom:20px">
         <div><label for="k-kat">Kategori</label>
@@ -266,7 +267,7 @@
   }
   function kartu(a){
     var d=(a.hasil&&a.hasil.d)||{}, h=(a.hasil&&a.hasil.h)||{rows:[],tinjau:[]};
-    var zona=a.skor>=61?"hoaks":(a.skor>=40?"ragu":"benar");
+    var zona=h.zona||(a.skor>=61?"hoaks":(a.skor>=40?"ragu":"benar"));
     var komp=(h.rows||[]).map(function(r){return "<li>"+esc(r.n)+": <b>"+(r.skor===null?"tanpa data":r.skor+"%")+"</b>"+(r.skor===null?"":" — "+esc(r.catatan))+"</li>"}).join("");
     var ru=(Array.isArray(a.rujukan)?a.rujukan:[]).filter(function(x){return x&&tautanAman(x.url)}).map(function(x){return '<a class="chip" href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.judul)+"</a>"}).join("");
     return '<details class="src" data-id="'+esc(a.id)+'"><summary>'+
@@ -328,7 +329,7 @@
     var r=await db.from("klarifikasi").select("*").order("dibuat",{ascending:false}).limit(200);
     if(r.error){$("klar").innerHTML='<p class="hint">Klarifikasi tidak bisa dimuat: '+esc(r.error.message)+"</p>";return}
     $("klar").innerHTML=r.data.length?r.data.map(function(k){
-      return '<div class="src" data-id="'+esc(k.id)+'" data-terbit="'+(k.terbit?1:0)+'"><span class="pill '+(k.terbit?"z-benar":"s-otomatis")+'">'+(k.terbit?"Terbit":"Ditarik")+"</span> <b>"+esc(k.id)+" · "+esc(k.kategori)+'</b> <span class="hint">· '+esc(waktu(k.dibuat))+"</span>"+
+      return '<div class="src" data-id="'+esc(k.id)+'" data-terbit="'+(k.terbit?1:0)+'"><span class="pill '+(k.terbit?"z-benar":"s-otomatis")+'">'+(k.terbit?"Terbit":"Ditarik")+"</span> <b>"+esc(k.id)+" · "+esc(k.sumber||"Pemkot Ambon")+" · "+esc(k.kategori)+'</b> <span class="hint">· '+esc(waktu(k.dibuat))+"</span>"+
         "<p><i>Beredar:</i> "+esc(k.hoaks)+"</p><p><i>Klarifikasi:</i> "+esc(k.fakta)+"</p>"+
         (tautanAman(k.sumber_url)?'<p><a href="'+esc(k.sumber_url)+'" target="_blank" rel="noopener">'+esc(k.sumber_url)+"</a></p>":"")+
         '<p><button class="btn ghost" data-ubah="1">'+(k.terbit?"Tarik dari terbitan":"Terbitkan lagi")+"</button></p></div>";
