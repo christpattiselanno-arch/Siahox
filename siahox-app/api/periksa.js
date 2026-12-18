@@ -101,7 +101,8 @@ export default async function handler(req, res) {
     const tautan = jenis === "link" && url ? await ambilTautan(url) : null;
     const tugas = susunTugas({ jenis, teks, konteks, url, tautan, adaGambar: !!gambar });
     let awal = { klaim: [], kata_cari: [] }, komdigi = { kata: [], entri: [] };
-    if (process.env.KOMDIGI_LANGSUNG !== "0") {
+    // Dimatikan secara bawaan: server Komdigi menolak permintaan dari server ini (403). Nyalakan dengan KOMDIGI_LANGSUNG=1 setelah ada izin resmi.
+    if (process.env.KOMDIGI_LANGSUNG === "1") {
       awal = (await kataCari({ tugas, gambar })) || awal;
       komdigi = await cariKomdigi(awal.kata_cari);
     }
