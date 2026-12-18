@@ -199,7 +199,8 @@
         <div><label for="k-hoaks">Kabar yang beredar</label><textarea id="k-hoaks" style="min-height:70px" required></textarea></div>
         <div><label for="k-fakta">Klarifikasi resmi</label><textarea id="k-fakta" style="min-height:70px" required></textarea></div>
         <div><label for="k-url">Tautan rilis resmi (opsional)</label><input type="url" id="k-url" placeholder="https://ambon.go.id/…"></div>
-        <div class="row"><button class="btn" type="submit" id="btn-klar">Terbitkan klarifikasi</button><span class="hint" id="k-info"></span></div>
+        <p class="hint">Sebelum menerbitkan, pastikan kabarnya di halaman hoaks Komdigi: buka halamannya, lalu ketik kata kuncinya di kotak "Cari berita disini".</p>
+        <div class="row"><a class="btn ghost" style="text-decoration:none;display:inline-block" href="https://www.komdigi.go.id/berita/berita-hoaks" target="_blank" rel="noopener">Cek di halaman hoaks Komdigi</a><button class="btn" type="submit" id="btn-klar">Terbitkan klarifikasi</button><span class="hint" id="k-info"></span></div>
       </form>
       <div id="klar" class="daftar"></div>
     </section>
@@ -285,6 +286,7 @@
       (ru?'<h3>Rujukan web</h3><div class="chips">'+ru+"</div>":"")+
       ((h.tinjau||[]).length?"<p class=\"hint\">Alasan ditinjau: "+esc(h.tinjau.join(" dan "))+"</p>":"")+
       (a.ditinjau_oleh?'<p class="hint">Ditinjau oleh '+esc(a.ditinjau_oleh)+" pada "+esc(waktu(a.ditinjau_pada))+"</p>":"")+
+      '<p><a class="btn ghost" style="text-decoration:none;display:inline-block" href="https://www.komdigi.go.id/berita/berita-hoaks" target="_blank" rel="noopener">Cek di halaman hoaks Komdigi</a> <span class="hint">Kata kunci untuk dicari: '+esc((Array.isArray(d.kata_kunci)?d.kata_kunci:[]).join(", ")||"-")+'</span></p>'+
       '<h3>Keputusan petugas</h3><div class="pane on">'+
       '<div><label>Keputusan</label><select class="kep">'+
         '<option value="sahkan">Sahkan hasil AI</option>'+
