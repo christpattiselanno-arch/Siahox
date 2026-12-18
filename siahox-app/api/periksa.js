@@ -108,7 +108,7 @@ export default async function handler(req, res) {
     }
     const semua = [...klar, ...komdigi.entri];
     const teksSaring = [teks, konteks, tautan && tautan.judul, tautan && tautan.teks, ...(Array.isArray(awal.klaim) ? awal.klaim : []), ...komdigi.kata].filter(Boolean).join(" ");
-    const { d, rujukan, penyedia } = await analisis({ tugas, klar: saring(semua, teksSaring, 40), gambar });
+    const { d, rujukan, penyedia, temuan } = await analisis({ tugas, klar: saring(semua, teksSaring, 40), gambar });
 
     // Klarifikasi yang disebut AI harus benar-benar ada di daftar.
     const kc = d.klarifikasi_cocok || {};
@@ -132,7 +132,7 @@ export default async function handler(req, res) {
         body: {
           jenis, isi: [konteks, teks].filter(Boolean).join("\n\n") || null, url: url || null, berkas,
           kategori: String(d.kategori || "lainnya").slice(0, 40), skor: h.total, label: h.label, keyakinan: h.yakin,
-          hasil: { d, h, cocok, komdigi: { kata: komdigi.kata, jumlah: komdigi.entri.length } }, rujukan, penyedia, klarifikasi_id: cocok && !String(cocok.id).startsWith("KD-") ? cocok.id : null,
+          hasil: { d, h, cocok, temuan: temuan || null, komdigi: { kata: komdigi.kata, jumlah: komdigi.entri.length } }, rujukan, penyedia, klarifikasi_id: cocok && !String(cocok.id).startsWith("KD-") ? cocok.id : null,
           status: h.tinjau.length ? "perlu_ditinjau" : "otomatis",
         },
       });
@@ -140,7 +140,7 @@ export default async function handler(req, res) {
     } catch (e) { console.error("gagal menyimpan aduan:", e.message); }
 
     return res.status(200).json({
-      id, tersimpan, d, h, klarifikasi: cocok, rujukan, komdigi: { kata: komdigi.kata, jumlah: komdigi.entri.length },
+      id, tersimpan, d, h, klarifikasi: cocok, rujukan, temuan: temuan || null, komdigi: { kata: komdigi.kata, jumlah: komdigi.entri.length },
       tautan: tautan ? { host: tautan.host, terbaca: tautan.terbaca, galat: tautan.galat || null } : null,
     });
   } catch (e) {
