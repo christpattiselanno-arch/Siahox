@@ -59,7 +59,7 @@ export default async function handler(req, res) {
 
     let klar = [];
     try {
-      klar = (await sb("/rest/v1/klarifikasi?select=*&terbit=eq.true&order=dibuat.desc&limit=500")) || [];
+      klar = (await sb("/rest/v1/klarifikasi?select=id,kategori,hoaks,fakta,sumber_url,sumber,tanggal_sumber&terbit=eq.true&order=dibuat.desc&limit=500")) || [];
     } catch (e) { console.warn("klarifikasi tidak terambil:", e.message); }
 
     const tautan = jenis === "link" && url ? await ambilTautan(url) : null;
