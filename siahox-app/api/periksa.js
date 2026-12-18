@@ -3,6 +3,15 @@ import { sb, hitung, samarkan, ambilTautan, susunTugas, analisis } from "../lib/
 
 const MIME = ["image/jpeg", "image/png", "image/webp"];
 
+// Memilih entri data resmi yang paling mirip dengan kiriman, supaya AI hanya membandingkan kandidat yang relevan.
+function saring(klar, teks, n) {
+  const kata = [...new Set(String(teks || "").toLowerCase().match(/[a-z0-9]{4,}/g) || [])].slice(0, 400);
+  if (kata.length < 3) return klar.slice(0, n);
+  return klar
+    .map((k, i) => { const t = (k.hoaks + " " + k.fakta).toLowerCase(); let s = 0; for (const w of kata) if (t.includes(w)) s++; return { k, s, i }; })
+    .sort((a, b) => b.s - a.s || a.i - b.i).slice(0, n).map((x) => x.k);
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ galat: "Gunakan metode POST." });
   let b;
@@ -50,12 +59,12 @@ export default async function handler(req, res) {
 
     let klar = [];
     try {
-      klar = (await sb("/rest/v1/klarifikasi?select=id,kategori,hoaks,fakta,sumber_url&terbit=eq.true&order=dibuat.desc&limit=200")) || [];
+      klar = (await sb("/rest/v1/klarifikasi?select=*&terbit=eq.true&order=dibuat.desc&limit=500")) || [];
     } catch (e) { console.warn("klarifikasi tidak terambil:", e.message); }
 
     const tautan = jenis === "link" && url ? await ambilTautan(url) : null;
     const tugas = susunTugas({ jenis, teks, konteks, url, tautan, adaGambar: !!gambar });
-    const { d, rujukan, penyedia } = await analisis({ tugas, klar, gambar });
+    const { d, rujukan, penyedia } = await analisis({ tugas, klar: saring(klar, [teks, konteks, tautan && tautan.judul, tautan && tautan.teks].filter(Boolean).join(" "), 40), gambar });
 
     // Klarifikasi yang disebut AI harus benar-benar ada di daftar.
     const kc = d.klarifikasi_cocok || {};
