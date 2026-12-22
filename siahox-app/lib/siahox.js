@@ -174,13 +174,26 @@ async function gemini(parts, cari) {
   const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
   const body = { contents: [{ role: "user", parts }] };
   if (cari) body.tools = [{ google_search: {} }];
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: "POST",
-    headers: { "x-goog-api-key": process.env.GEMINI_API_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(cari ? 20000 : 28000),
-  });
-  if (!r.ok) throw new Error("Gemini " + r.status + ": " + (await r.text()).slice(0, 200));
+  // Coba ulang sampai 3 kali bila Gemini sibuk (429/5xx) atau kehabisan waktu.
+  const batas = [20000, 14000, 10000];
+  let r = null, galat = null;
+  for (let i = 0; i < batas.length; i++) {
+    if (i) await new Promise((lanjut) => setTimeout(lanjut, 800 * i));
+    let ulang = true;
+    try {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": process.env.GEMINI_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(batas[i]),
+      });
+      if (r.ok) { galat = null; break; }
+      galat = new Error("Gemini " + r.status + ": " + (await r.text()).slice(0, 200));
+      ulang = [429, 500, 502, 503, 504].includes(r.status);
+    } catch (e) { galat = e; }
+    if (!ulang) break;
+  }
+  if (galat) throw galat;
   const c = ((await r.json()).candidates || [])[0] || {};
   const text = ((c.content && c.content.parts) || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
   const rujukan = ((c.groundingMetadata && c.groundingMetadata.groundingChunks) || [])
